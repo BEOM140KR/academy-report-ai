@@ -1,0 +1,29 @@
+services:
+  academy-report-app:
+    container_name: academy-report-app
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    init: true
+    ports:
+      - "${ACADEMY_BIND_ADDRESS:-127.0.0.1}:${ACADEMY_PORT:-3000}:3000"
+    environment:
+      OLLAMA_BASE_URL: "${OLLAMA_BASE_URL:-http://ollama:11434}"
+      OLLAMA_MODEL: "${OLLAMA_MODEL:-gemma3:12b}"
+      REPORT_TIMEOUT_MS: "${REPORT_TIMEOUT_MS:-60000}"
+    networks:
+      - academy-report-network
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  academy-report-network:
+    external: true
+    name: academy-report-network
