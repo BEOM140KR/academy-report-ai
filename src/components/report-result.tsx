@@ -28,26 +28,30 @@ export function ReportResult({ report, onReportChange, onRegenerate, isLoading }
   }
 
   return (
-    <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-900/5 sm:p-7">
+    <section className="rounded-[1.35rem] border border-slate-200/90 bg-white p-5 shadow-[0_12px_36px_rgba(23,43,77,0.06)] sm:p-6 lg:sticky lg:top-6">
       <div className="mb-5 flex items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-bold tracking-[0.18em] text-teal-700">STEP 2</p>
-          <h2 className="mt-1 text-xl font-bold text-slate-900">생성 결과</h2>
+          <p className="text-xs font-bold tracking-[0.16em] text-[#496985]">학부모 전달용</p>
+          <h2 className="mt-1.5 text-xl font-bold tracking-tight text-[#172b4d]">정리된 수업 리포트</h2>
+          <p className="mt-1.5 text-sm leading-6 text-slate-500">내용을 확인하고 필요한 부분은 직접 수정할 수 있어요.</p>
         </div>
-        {report && <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800"><EditIcon />수정 가능</span>}
+        {report && <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#edf2f7] px-3 py-1 text-xs font-semibold text-[#35506f]"><EditIcon />수정 가능</span>}
       </div>
 
       {report ? (
         <>
           <label htmlFor="report-result" className="sr-only">생성된 수업 리포트</label>
-          <textarea id="report-result" value={report} onChange={(event) => onReportChange(event.target.value)} className="min-h-80 w-full resize-y rounded-2xl border border-slate-200 bg-amber-50/35 px-4 py-4 text-[15px] leading-7 text-slate-800 outline-none transition focus:border-teal-600 focus:bg-white focus:ring-4 focus:ring-teal-100 sm:min-h-96" />
+          <div className="relative">
+            <span aria-hidden="true" className="absolute left-4 top-4 font-serif text-3xl leading-none text-[#b7a98f]">“</span>
+            <textarea id="report-result" value={report} onChange={(event) => onReportChange(event.target.value)} className="min-h-64 w-full resize-y rounded-xl border border-[#e2ddd2] bg-[#fbfaf7] pb-4 pl-10 pr-4 pt-4 text-[15px] leading-7 text-slate-800 outline-none transition focus:border-[#496985] focus:bg-white focus:ring-4 focus:ring-[#dce7f0] sm:min-h-72" />
+          </div>
           <p className="mt-2 text-sm leading-6 text-slate-500">전달하기 전 사실관계와 표현을 꼭 확인해 주세요.</p>
 
           <div className="mt-5 grid grid-cols-2 gap-3">
-            <button type="button" onClick={onRegenerate} disabled={isLoading} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-wait disabled:opacity-50">
+            <button type="button" onClick={onRegenerate} disabled={isLoading} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1e3a5f] disabled:cursor-wait disabled:opacity-50">
               <RefreshIcon isLoading={isLoading} />재생성
             </button>
-            <button type="button" onClick={() => void handleCopy()} disabled={!report} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-bold text-white transition hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:opacity-50">
+            <button type="button" onClick={() => void handleCopy()} disabled={!report} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#172b4d] px-4 text-sm font-bold text-white transition hover:bg-[#10233f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1e3a5f] disabled:opacity-50">
               {copyState === "copied" ? <CheckIcon /> : <CopyIcon />}{copyState === "copied" ? "복사 완료" : "결과 복사"}
             </button>
           </div>
@@ -59,14 +63,14 @@ export function ReportResult({ report, onReportChange, onRegenerate, isLoading }
           {copyState === "failed" && <p role="alert" className="mt-3 text-center text-sm font-medium text-red-600">복사하지 못했습니다. 결과를 직접 선택해 복사해 주세요.</p>}
         </>
       ) : (
-        <div className="flex min-h-80 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-6 text-center sm:min-h-96">
-          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-slate-400 shadow-sm ring-1 ring-slate-200"><DocumentIcon /></div>
-          <p className="font-semibold text-slate-700">아직 생성된 리포트가 없습니다</p>
-          <p className="mt-2 max-w-xs text-sm leading-6 text-slate-500">왼쪽에 수업 메모를 입력하고 생성 버튼을 누르면 이곳에서 결과를 확인할 수 있습니다.</p>
+        <div className="flex min-h-64 flex-col items-center justify-center rounded-xl border border-dashed border-[#cfd9e3] bg-[#f7f9fb] px-6 text-center sm:min-h-72">
+          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-white text-[#70879e] shadow-sm ring-1 ring-[#d8e2eb]"><DocumentIcon /></div>
+          <p className="font-semibold text-[#2a405b]">작성된 리포트가 여기에 표시됩니다</p>
+          <p className="mt-2 max-w-xs text-sm leading-6 text-slate-500">수업 메모를 입력하고 리포트 만들기 버튼을 눌러 주세요.</p>
         </div>
       )}
 
-      <div className="mt-5 rounded-xl bg-teal-50 px-4 py-3 text-sm leading-6 text-teal-900">
+      <div className="mt-5 rounded-xl border border-[#dce7f0] bg-[#f0f5f9] px-4 py-3 text-sm leading-6 text-[#2a405b]">
         <strong className="font-bold">AI 작성 보조 결과입니다.</strong>{" "}입력한 내용과 사실관계를 확인한 뒤 전달해 주세요.
       </div>
     </section>

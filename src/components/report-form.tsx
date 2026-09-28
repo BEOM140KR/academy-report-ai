@@ -10,6 +10,8 @@ const INPUT_EXAMPLE = `학습: 일차방정식의 활용 문제 풀이
 지도: 문제의 조건을 표로 정리하도록 지도
 숙제: 오답 문제 다시 풀기`;
 
+const MEMO_FIELDS = ["학습 내용", "어려웠던 점", "수업 태도", "지도 방향", "숙제"] as const;
+
 class ReportRequestError extends Error {}
 
 function isErrorResponse(value: unknown): value is { error: { message: string } } {
@@ -91,20 +93,42 @@ export function ReportForm() {
     if (error) setError("");
   }
 
+  function appendMemoField(field: (typeof MEMO_FIELDS)[number]) {
+    setMemo((currentMemo) => {
+      const separator = currentMemo && !currentMemo.endsWith("\n") ? "\n" : "";
+      return `${currentMemo}${separator}${field}: `;
+    });
+    if (error) setError("");
+  }
+
   const isOverLimit = memo.length > MAX_MEMO_LENGTH;
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
-      <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-900/5 sm:p-7">
-        <div className="mb-5 flex items-center justify-between gap-4">
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-6">
+      <section className="rounded-[1.35rem] border border-slate-200/90 bg-white p-5 shadow-[0_12px_36px_rgba(23,43,77,0.06)] sm:p-6">
+        <div className="mb-5 flex items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-bold tracking-[0.18em] text-teal-700">STEP 1</p>
-            <h2 className="mt-1 text-xl font-bold text-slate-900">수업 메모 입력</h2>
+            <p className="text-xs font-bold tracking-[0.16em] text-[#496985]">수업 기록</p>
+            <h2 className="mt-1.5 text-xl font-bold tracking-tight text-[#172b4d]">오늘 수업은 어땠나요?</h2>
+            <p className="mt-1.5 text-sm leading-6 text-slate-500">문장으로 다듬지 않아도 괜찮아요. 기억나는 대로 적어 주세요.</p>
           </div>
-          <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-700">모든 항목 선택</span>
+          <button type="button" onClick={() => handleMemoChange(INPUT_EXAMPLE)} disabled={isLoading} className="shrink-0 text-xs font-semibold text-[#355f87] underline decoration-[#9eb5ca] underline-offset-4 transition hover:text-[#172b4d] disabled:opacity-40">
+            예시 보기
+          </button>
         </div>
 
         <form onSubmit={handleSubmit} noValidate>
+          <div className="mb-3">
+            <p className="mb-2 text-xs font-semibold text-slate-500">빠른 메모 항목</p>
+            <div className="flex flex-wrap gap-2">
+              {MEMO_FIELDS.map((field) => (
+                <button key={field} type="button" onClick={() => appendMemoField(field)} disabled={isLoading} className="rounded-full border border-[#d8e2eb] bg-[#f4f7fa] px-3 py-1.5 text-xs font-semibold text-[#35506f] transition hover:border-[#9eb5ca] hover:bg-[#eaf0f6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1e3a5f] disabled:opacity-40">
+                  + {field}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <label className="sr-only" htmlFor="lesson-memo">수업 메모</label>
           <textarea
             id="lesson-memo"
@@ -113,7 +137,7 @@ export function ReportForm() {
             placeholder={INPUT_EXAMPLE}
             aria-describedby={error ? "memo-error memo-help" : "memo-help"}
             aria-invalid={Boolean(error)}
-            className={`min-h-80 w-full resize-y rounded-2xl border bg-slate-50/70 px-4 py-4 text-[15px] leading-7 text-slate-900 outline-none transition placeholder:text-slate-400 focus:bg-white focus:ring-4 sm:min-h-96 ${error ? "border-red-400 focus:border-red-500 focus:ring-red-100" : "border-slate-200 focus:border-teal-600 focus:ring-teal-100"}`}
+            className={`min-h-64 w-full resize-y rounded-xl border bg-[#fbfcfd] px-4 py-3.5 text-[15px] leading-7 text-slate-900 outline-none transition placeholder:text-slate-400 focus:bg-white focus:ring-4 sm:min-h-72 ${error ? "border-red-400 focus:border-red-500 focus:ring-red-100" : "border-slate-200 focus:border-[#355f87] focus:ring-[#dce7f0]"}`}
           />
 
           <div className="mt-2 flex min-h-6 items-start justify-between gap-4 text-sm">
@@ -130,10 +154,10 @@ export function ReportForm() {
           )}
 
           <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row">
-            <button type="button" onClick={handleReset} disabled={isLoading || (!memo && !report)} className="inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-200 px-5 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto">
+            <button type="button" onClick={handleReset} disabled={isLoading || (!memo && !report)} className="inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-200 px-5 text-sm font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1e3a5f] disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto">
               입력 초기화
             </button>
-            <button type="submit" disabled={isLoading} className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 text-sm font-bold text-white shadow-sm shadow-teal-950/20 transition hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-wait disabled:bg-teal-600">
+            <button type="submit" disabled={isLoading} className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[#172b4d] px-5 text-sm font-bold text-white shadow-sm shadow-slate-950/15 transition hover:bg-[#10233f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1e3a5f] disabled:cursor-wait disabled:bg-[#496985]">
               {isLoading ? <><LoadingIcon />리포트 작성 중...</> : <><SparkIcon />리포트 생성하기</>}
             </button>
           </div>

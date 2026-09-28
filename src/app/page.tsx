@@ -2,22 +2,35 @@ import { ReportForm } from "@/components/report-form";
 
 export default function Home() {
   return (
-    <main className="min-h-screen px-4 py-8 sm:px-6 sm:py-12">
-      <div className="mx-auto w-full max-w-5xl">
-        <header className="mb-8 sm:mb-10">
-          <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-teal-600 text-white shadow-sm shadow-teal-900/15">
-            <ReportIcon />
+    <main className="min-h-screen px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto w-full max-w-6xl">
+        <header className="mb-7 border-b border-slate-200/80 pb-7 sm:mb-9 sm:pb-9">
+          <div className="mb-8 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#172b4d] text-white shadow-sm shadow-slate-900/15">
+                <ReportIcon />
+              </div>
+              <div>
+                <p className="font-bold tracking-tight text-[#172b4d]">수업 리포트</p>
+                <p className="text-xs text-slate-500">선생님을 위한 문장 도우미</p>
+              </div>
+            </div>
+            <span className="rounded-full border border-[#172b4d]/10 bg-white/80 px-3 py-1.5 text-xs font-semibold text-[#35506f] shadow-sm">
+              AI 작성 보조
+            </span>
           </div>
-          <p className="mb-2 text-sm font-semibold tracking-wide text-teal-700">ACADEMY REPORT</p>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">수업 리포트 작성 도우미</h1>
-          <p className="mt-3 max-w-2xl text-base leading-7 text-slate-600">
-            수업 후 남긴 짧은 메모를 학부모님께 전달하기 좋은 문장으로 정리해 보세요. 생성된 내용은 직접 확인하고 수정할 수 있습니다.
+          <p className="mb-3 text-sm font-bold tracking-[0.16em] text-[#496985]">LESSON NOTE</p>
+          <h1 className="max-w-3xl text-3xl font-bold leading-tight tracking-[-0.03em] text-[#172b4d] sm:text-4xl lg:text-[2.65rem]">
+            짧은 수업 메모를<br className="sm:hidden" /> 자연스러운 전달 문장으로
+          </h1>
+          <p className="mt-4 max-w-2xl text-[15px] leading-7 text-slate-600 sm:text-base">
+            핵심만 편하게 적어 주세요. 학부모님께 바로 전달할 수 있도록 차분하고 자연스러운 문장으로 정리해 드립니다.
           </p>
         </header>
 
         <ReportForm />
 
-        <footer className="mt-8 flex items-start gap-2 border-t border-slate-200 pt-5 text-sm leading-6 text-slate-500">
+        <footer className="mt-8 flex items-start gap-2 border-t border-slate-200/80 pt-5 text-sm leading-6 text-slate-500">
           <ShieldIcon />
           <p>입력한 메모와 생성된 결과는 저장하지 않습니다. 학생의 이름 등 개인정보 입력은 최소화해 주세요.</p>
         </footer>

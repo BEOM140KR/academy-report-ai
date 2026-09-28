@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f4f7f7;
-  --foreground: #172033;
+  --background: #f7f6f3;
+  --foreground: #202938;
 }
 
 @theme inline {
@@ -16,13 +16,16 @@ html { background: var(--background); }
 body {
   min-height: 100vh;
   margin: 0;
-  background: radial-gradient(circle at 10% 0%, rgb(204 251 241 / 0.42), transparent 30rem), var(--background);
+  background:
+    radial-gradient(circle at 8% 0%, rgb(220 231 240 / 0.72), transparent 32rem),
+    radial-gradient(circle at 100% 12%, rgb(237 232 221 / 0.55), transparent 27rem),
+    var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
 }
 button, textarea { font: inherit; }
 textarea::placeholder { opacity: 1; }
-::selection { background: #99f6e4; color: #134e4a; }
+::selection { background: #cbdbe8; color: #172b4d; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
