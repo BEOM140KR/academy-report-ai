@@ -6,13 +6,11 @@ export default function Home() {
       <div className="mx-auto w-full max-w-6xl">
         <header className="mb-7 border-b border-slate-200/80 pb-7 sm:mb-9 sm:pb-9">
           <div className="mb-8 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#172b4d] text-white shadow-sm shadow-slate-900/15">
-                <ReportIcon />
-              </div>
+            <div className="flex items-center gap-3.5">
+              <AcademyAssistLogo />
               <div>
-                <p className="font-bold tracking-tight text-[#172b4d]">수업 리포트</p>
-                <p className="text-xs text-slate-500">선생님을 위한 문장 도우미</p>
+                <p className="text-lg font-bold leading-none tracking-[-0.035em] text-[#172b4d]">Academy Assist</p>
+                <p className="mt-1.5 text-xs font-medium tracking-[0.01em] text-slate-500">선생님을 위한 AI 수업 도우미</p>
               </div>
             </div>
             <span className="rounded-full border border-[#172b4d]/10 bg-white/80 px-3 py-1.5 text-xs font-semibold text-[#35506f] shadow-sm">
@@ -39,12 +37,16 @@ export default function Home() {
   );
 }
 
-function ReportIcon() {
+function AcademyAssistLogo() {
   return (
-    <svg aria-hidden="true" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 3.75h6.879a2.25 2.25 0 0 1 1.591.659l2.621 2.621a2.25 2.25 0 0 1 .659 1.591V18a2.25 2.25 0 0 1-2.25 2.25H7.5A2.25 2.25 0 0 1 5.25 18V6A2.25 2.25 0 0 1 7.5 3.75Z" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75h6M9 16.5h4.5M15 3.75V7.5h3.75" />
-    </svg>
+    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#172b4d] shadow-sm shadow-slate-900/20">
+      <svg aria-hidden="true" className="h-9 w-9" viewBox="0 0 48 48" fill="none">
+        <path d="M8.5 15.5c5.2.15 9.7 1.7 13.5 5.2v16.1c-3.8-3.5-8.3-5.1-13.5-5.2V15.5Z" fill="#F7F4EC" />
+        <path d="M39.5 15.5c-5.2.15-9.7 1.7-13.5 5.2v16.1c3.8-3.5 8.3-5.1 13.5-5.2V15.5Z" fill="#F7F4EC" />
+        <path d="M10.5 12.2c5.4.55 9.9 2.6 13.5 6.4 3.6-3.8 8.1-5.85 13.5-6.4" stroke="#F7F4EC" strokeWidth="2.4" strokeLinecap="round" />
+        <path d="m35.8 6.2.9 2.45 2.45.9-2.45.9-.9 2.45-.9-2.45-2.45-.9 2.45-.9.9-2.45Z" fill="#D4A64A" />
+      </svg>
+    </div>
   );
 }
 
