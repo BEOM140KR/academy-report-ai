@@ -55,7 +55,7 @@ export async function POST(request: Request) {
 
   const startedAt = performance.now();
   try {
-    const report = await generateReport(parsed.data.memo);
+    const report = await generateReport(parsed.data);
     console.info("Report generation succeeded", {
       durationMs: Math.round(performance.now() - startedAt),
     });

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { buildReportPrompt } from "@/prompts/report-prompt";
+import type { ReportRequest } from "@/lib/validation";
 
 const DEFAULT_TIMEOUT_MS = 60_000;
 const MAX_TIMEOUT_MS = 120_000;
@@ -36,9 +37,9 @@ function getConfiguration() {
   return { baseUrl, model, timeoutMs };
 }
 
-export async function generateReport(memo: string) {
+export async function generateReport({ memo, tone }: ReportRequest) {
   const { baseUrl, model, timeoutMs } = getConfiguration();
-  const { system, prompt } = buildReportPrompt(memo);
+  const { system, prompt } = buildReportPrompt(memo, tone);
 
   let response: Response;
   try {

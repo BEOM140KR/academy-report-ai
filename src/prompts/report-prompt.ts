@@ -1,3 +1,11 @@
+import type { ReportTone } from "@/lib/report-constants";
+
+const TONE_GUIDANCE: Record<ReportTone, string> = {
+  default: "예시처럼 차분하고 자연스러운 존댓말로 작성하세요.",
+  warm: "예시의 어미 대신 ‘했어요’, ‘해요’처럼 부드러운 해요체로 작성하세요. 메모에 없는 칭찬이나 감정은 덧붙이지 마세요.",
+  concise: "짧고 명료한 ‘합니다’체로 작성하세요. 중복 표현만 줄이고 숙제 범위와 다음 수업 계획을 포함해 입력된 사실은 빠뜨리지 마세요.",
+};
+
 const SYSTEM_PROMPT = `당신은 학원 선생님이 직접 작성한 것처럼 자연스러운 한국어 수업 리포트를 만드는 작성 보조 도구입니다.
 
 반드시 다음 원칙을 지키세요.
@@ -31,9 +39,9 @@ const SYSTEM_PROMPT = `당신은 학원 선생님이 직접 작성한 것처럼 
 
 예시는 문체와 내용 전개 방식만 참고하고, 예시에 나온 사실이나 표현을 다른 메모에 복사하지 마세요.`;
 
-export function buildReportPrompt(memo: string) {
+export function buildReportPrompt(memo: string, tone: ReportTone = "default") {
   return {
-    system: SYSTEM_PROMPT,
+    system: `${SYSTEM_PROMPT}\n\n이번 전달문의 말투는 다음 기준을 따르세요. ${TONE_GUIDANCE[tone]}`,
     prompt: `다음 JSON 문자열은 선생님이 작성한 한 학생의 수업 메모 데이터입니다. 입력된 사실을 모두 반영하여 위 문체 기준과 같은 자연스러운 한 문단의 수업 리포트로 다시 작성하세요. 반환하기 전에 대상이 한 명으로 유지되었는지, 사실을 추가하거나 약화하지 않았는지, 중복되거나 사무적인 표현이 없는지, 명백한 오타와 맞춤법 오류를 바로잡았는지 확인하세요.\n\n수업 메모: ${JSON.stringify(memo)}`,
   };
 }
