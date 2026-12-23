@@ -1,21 +1,27 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { HeaderTools } from "@/components/header-tools";
 import { ReportForm } from "@/components/report-form";
+
+const Cleaner = dynamic(() => import("@/components/cleaner"), { ssr: false });
 
 const tabs = [
   { id: "report", label: "수업 리포트" },
   { id: "library", label: "자료실" },
+  { id: "cleaner", label: "시험지 클리너" },
 ] as const;
 
 export default function Home() {
   const [active, setActive] = useState(0);
   const [libraryOpened, setLibraryOpened] = useState(false);
+  const [cleanerOpened, setCleanerOpened] = useState(false);
 
   function selectTab(index: number) {
     setActive(index);
     if (tabs[index].id === "library") setLibraryOpened(true);
+    if (tabs[index].id === "cleaner") setCleanerOpened(true);
   }
 
   return (
@@ -54,7 +60,7 @@ export default function Home() {
               </button>
             ))}
           </div>
-          <HeaderTools library={active === 1} />
+          <HeaderTools tab={tabs[active].id} />
         </div>
       </header>
       <main className="workspace">
@@ -63,6 +69,9 @@ export default function Home() {
         </div>
         <div role="tabpanel" id="library-panel" aria-labelledby="library-tab" hidden={active !== 1}>
           {libraryOpened && <iframe title="수학 학습지 제작" src="/worksheets" />}
+        </div>
+        <div role="tabpanel" id="cleaner-panel" aria-labelledby="cleaner-tab" hidden={active !== 2}>
+          {cleanerOpened && <Cleaner />}
         </div>
       </main>
     </>

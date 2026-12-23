@@ -203,6 +203,30 @@ dialog .actions #print{background:#304fa9;color:#fff}
  & #count.error,& #invalid{color:#ffaba3}
  & dialog{--green:#125945;--mint:#e2f2ea;--line:#e2e8e3;--sub:#62716d}
 }
+.switches{position:relative;isolation:isolate}
+.switches::before{
+ content:"";position:absolute;inset:5px auto 5px 5px;width:calc(50% - 7px);
+ border-radius:12px;background:white;box-shadow:0 2px 6px #122a2317;z-index:-1;
+}
+.switches:has(#practice[aria-pressed=true])::before{transform:translateX(calc(100% + 4px))}
+:root.dark .switches::before{background:#335b4d}
+:root .switches button[aria-pressed=true],:root.dark .switches button[aria-pressed=true]{background:transparent;box-shadow:none}
+#downloadNotice:not(:empty){position:absolute;bottom:65px;left:50%;translate:-50% 0;background:#182a26;color:white;border-radius:14px;padding:11px 16px;white-space:nowrap;font-size:14px;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ :root{--settle:cubic-bezier(.2,.8,.24,1)}
+ .switches::before{transition:transform .23s var(--settle),background-color .2s}
+ body,.card,.switches,#stage,.pager,.sample,#lessonNote{transition:background-color .21s,color .18s,border-color .18s}
+ button,select,input,.pdfbar a,summary{transition:scale .18s cubic-bezier(.18,.85,.3,1.4),background-color .16s,border-color .16s,color .16s,opacity .14s}
+ button:enabled:active,.pdfbar a:active,summary:active{scale:.96;transition-duration:70ms}
+ dialog[open]{animation:openDialog .21s var(--settle)}
+ dialog[open]::backdrop{animation:veil .16s ease-out}
+ #maker .check input:checked,.qrOption input:checked{animation:tick .18s var(--settle)}
+ #downloadNotice:not(:empty),#lessonNote:not([hidden]),#advanced:not([hidden]),.review details[open]{animation:reveal .17s var(--settle)}
+}
+@keyframes openDialog{from{opacity:0;translate:0 8px;scale:.975}}
+@keyframes veil{from{opacity:0}}
+@keyframes tick{from{scale:.68}65%{scale:1.12}}
+@keyframes reveal{from{opacity:.25;translate:0 4px}}
 </style>
 <header><div class="bar"><div class="brand"><svg width="30" height="32" viewBox="0 0 32 32"><path fill="#125945" d="M1 7Q1 2 6 4L15 7V31L5 28Q1 27 1 23Z"/><path fill="#40af85" d="M18 5L26 2Q31 0 31 6V24Q31 27 28 28L18 31Z"/></svg>Academy Assist</div><b>자료실</b><span>v1.1 미리보기</span></div></header>
 <main>
@@ -246,6 +270,7 @@ dialog .actions #print{background:#304fa9;color:#fff}
 </main>
 <dialog id="modal" aria-labelledby="heading"><div class="row dialog-head"><h2 id="heading"></h2><button id="close">닫기</button></div><div id="detail"></div></dialog>
 <dialog id="pdfDialog" aria-labelledby="pdfHeading">
+ <div role="status" id="downloadNotice"></div>
  <div class="row dialog-head"><h2 id="pdfHeading">PDF 미리보기</h2><button id="back">돌아가기</button></div>
  <div class="pdfbar">
   <select id="output" aria-label="PDF에 담을 내용"></select>
@@ -3151,9 +3176,17 @@ let sheets=[],cursor=0;
 function sheetTitle(){
  return $('name').value.trim()||$('name').placeholder;
 }
-function displaySheet(){
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+function revealSheet(image){
+ if(reduceMotion.matches)return;
+ image.getAnimations().forEach(animation=>animation.cancel());
+ image.animate([{opacity:.65,translate:'0 4px'},{opacity:1,translate:'0 0'}],
+  {duration:160,easing:'cubic-bezier(.2,.8,.24,1)'});
+}
+function displaySheet(animate=true){
  const page=sheets[cursor];
  $('sheet').src=paintPage(sheetTitle(),page);
+ if(animate&&!$('modal').open)revealSheet($('sheet'));
  $('sheet').alt=(page.key?'정답':'문제')+' '+(page.start+1)+'~'+(page.start+page.rows.length)+'번';
  $('sheetStatus').textContent=(page.key?'정답지':'문제지')+'  '+(page.index+1)+' / '+page.total;
  $('prevSheet').disabled=cursor===0;
@@ -3213,8 +3246,8 @@ function sizePreview(active){
 sizePreview(false);
 narrow.onchange=()=>sizePreview(false);
 $('resize').onclick=()=>sizePreview($('resize').getAttribute('aria-pressed')!=='true');
-$('name').oninput=()=>{if(!$('sheet').hidden)displaySheet()};
-$('jump').onclick=()=>$('live').scrollIntoView({block:'start'});
+$('name').oninput=()=>{if(!$('sheet').hidden)displaySheet(false)};
+$('jump').onclick=()=>$('live').scrollIntoView({block:'start',behavior:reduceMotion.matches?'instant':'smooth'});
 $('review').onclick=()=>{
  openDialog('문항 검토 · 교체','<p class="sub" id="notice" role="status">교체한 문제는 정답지에도 반영돼요.</p>'+markup(draft,true,true,config.per),'#e5f4ec');
 };
@@ -3339,6 +3372,7 @@ function previewPDF(title,items,per,mode){
  function show(){
   const page=sheets[index];
   $('pdfImage').src=images[index];
+  if(dialog.open)revealSheet($('pdfImage'));
   $('pdfImage').alt=(page.key?'정답지':'문제지')+' '+(page.index+1)+'쪽';
   $('position').textContent=(page.key?'정답지':'문제지')+' · '+(index+1)+' / '+sheets.length;
   $('previous').disabled=index===0;$('next').disabled=index===sheets.length-1;
@@ -3370,6 +3404,16 @@ function previewPDF(title,items,per,mode){
  refresh();dialog.showModal();
 }
 
+let downloadTimer;
+$('download').onclick=()=>{
+ clearTimeout(downloadTimer);
+ $('downloadNotice').textContent='✓ PDF 다운로드를 요청했어요.';
+ downloadTimer=setTimeout(()=>{$('downloadNotice').textContent=''},2300);
+};
+$('pdfDialog').addEventListener('close',()=>{
+ clearTimeout(downloadTimer);
+ $('downloadNotice').textContent='';
+});
 $('close').onclick=()=>$('modal').close();
 $('output').innerHTML=$('answers').innerHTML;
 $('presets').onclick=e=>{
