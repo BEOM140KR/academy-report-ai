@@ -3,6 +3,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>자료실 · Academy Assist 1.1</title>
+<script>
+if (window.frameElement) {
+ const host = window.frameElement.ownerDocument.documentElement;
+ document.documentElement.classList.add('embedded');
+ const syncTheme = () => document.documentElement.classList.toggle('dark',host.classList.contains('dark'));
+ syncTheme();
+ new MutationObserver(syncTheme).observe(host,{attributes:true,attributeFilter:['class']});
+}
+</script>
 <style>
 *{box-sizing:border-box}
 :root{--green:#125945;--mint:#e2f2ea;--line:#e2e8e3;--sub:#62716d}
@@ -88,6 +97,7 @@ dialog .actions{justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
 #maker fieldset{padding:0;border:0;margin:16px 0 0;min-width:0}
 #maker legend{padding:0;font-weight:650;font-size:14px;margin-bottom:6px}
 #maker legend small{font-size:12px;font-weight:400;margin-left:5px}
+#toggleTypes{font-size:12px;padding:4px 9px;margin-left:10px;color:var(--green)}
 #maker .check{display:flex;align-items:center;gap:9px;cursor:pointer;margin:0;padding:5px 0;font-weight:500}
 #maker .check input{accent-color:var(--green);width:17px;height:17px;margin:0}
 #maker .settings{margin:14px 0 6px}
@@ -176,6 +186,23 @@ dialog .actions #print{background:#304fa9;color:#fff}
  .studioTitle .actions{width:100%}
  .studioTitle .actions button{flex:1;font-size:14px}
 }
+.embedded header{display:none}
+:root.dark{
+ color-scheme:dark;--green:#a2e4c2;--mint:#29443b;--line:#40544c;--sub:#b5c7bf;
+ & body{background:#131b19;color:#f1f6f3}
+ & .card,& .pager{background:#202b28;border-color:var(--line)}
+ & main :is(button,select,input){background:#293934;color:#eef7f3}
+ & main button:hover,& .switches button[aria-pressed=true],
+ & #maker button[aria-pressed=true],& #flip{background:#335b4d;color:#d1ffea;border-color:#76c7a6}
+ & main .primary{background:#a2e4c2;color:#12372a}
+ & main .primary:hover{background:#b6efd3;color:#12372a}
+ & .switches,& #stage{background:#101915}
+ & .switches button{background:transparent;color:var(--sub)}
+ & #lessonNote,& .sample{background:#29443b;color:#d1ffea}
+ & .qrHint,& #count{color:var(--sub)}
+ & #count.error,& #invalid{color:#ffaba3}
+ & dialog{--green:#125945;--mint:#e2f2ea;--line:#e2e8e3;--sub:#62716d}
+}
 </style>
 <header><div class="bar"><div class="brand"><svg width="30" height="32" viewBox="0 0 32 32"><path fill="#125945" d="M1 7Q1 2 6 4L15 7V31L5 28Q1 27 1 23Z"/><path fill="#40af85" d="M18 5L26 2Q31 0 31 6V24Q31 27 28 28L18 31Z"/></svg>Academy Assist</div><b>자료실</b><span>v1.1 미리보기</span></div></header>
 <main>
@@ -192,8 +219,9 @@ dialog .actions #print{background:#304fa9;color:#fff}
 <label for="name">학습지 제목</label><input type="text" id="name" maxlength="50">
 <div class="pair"><label for="grade">학년
 <select id="grade"><option value="1" >초등 1학년</option><option value="2" >초등 2학년</option><option value="3" >초등 3학년</option><option value="4" selected>초등 4학년</option><option value="5" >초등 5학년</option><option value="6" >초등 6학년</option></select></label>
-<label for="unit">주제<select id="unit"></select></label></div>
-<div id="lessonNote" hidden><b>그림으로 배우기</b><p>한 쪽에 개념 설명과 예시, 확인 문제 20개를 담아요.</p></div><div id="calculation"><fieldset><legend>문제 유형 <small>여러 개 선택 가능</small></legend><div id="types"></div></fieldset>
+<label for="unit"><span id="unitLabel">학기</span><select id="unit"></select></label></div>
+<div id="lessonNote" hidden><b>그림으로 배우기</b><p>한 쪽에 개념 설명과 예시, 확인 문제 20개를 담아요.</p></div><div id="calculation"><fieldset><legend>문제 유형 <small>여러 개 선택 가능</small><button type="button" id="toggleTypes">전체 해제</button></legend><div id="types"></div></fieldset>
+<small id="circleHint" class="hint" hidden>원주율은 3.14로 계산해요. 문제지에도 표시돼요.</small>
 <fieldset><legend>난이도</legend><div id="levels" class="chipset"></div></fieldset>
 <div id="advanced" hidden><label for="positionChoice">빈칸 위치</label>
 <select id="positionChoice"><option value="result">결과 구하기</option><option value="inverse">식 안의 수 찾기</option><option value="blend" selected>두 방식 섞기</option></select>
@@ -2559,153 +2587,207 @@ const fraction=(n,d)=>{
  const g=gcd(n,d);
  return d===g?String(n/g):(n/g)+'/'+(d/g);
 };
-const topics=[
- ['덧셈과 뺄셈'],['두 자리 수 연산','곱셈구구'],['세 자리 수 연산','곱셈과 나눗셈'],
- ['곱셈과 나눗셈','큰 수'],['약수와 배수','분수 계산'],['분수 계산','비와 비율']
+// Each semester lists the available generators and their teacher-facing labels.
+const curriculum=[
+ [
+  {sum9:'9까지의 덧셈',sub9:'9까지의 뺄셈'},
+  {carry10:'10을 넘는 덧셈',borrow10:'십몇에서 한 자리 수 빼기',add21:'두 자리 + 한 자리',sub21:'두 자리 − 한 자리'}
+ ],
+ [
+  {simpleAdd:'받아올림 없는 덧셈',carry:'받아올림 있는 덧셈',simpleSub:'받아내림 없는 뺄셈',borrow:'받아내림 있는 뺄셈',three:'세 수의 덧셈과 뺄셈'},
+  {table:'곱셈구구 (2~9단)',tableBlank:'곱셈구구 빈칸 찾기'}
+ ],
+ [
+  {add3:'세 자리 수 덧셈',sub3:'세 자리 수 뺄셈',divTable:'곱셈구구로 나누기',mul21:'두 자리 × 한 자리'},
+  {mul31:'세 자리 × 한 자리',mul22:'두 자리 × 두 자리',div1:'한 자리 수로 나누기',rem1:'나머지가 있는 나눗셈'}
+ ],
+ [
+  {bigMul:'만 단위 곱셈',bigAdd:'만 단위 덧셈',bigSub:'만 단위 뺄셈',mul32:'세 자리 × 두 자리',div2:'세 자리 ÷ 두 자리',rem2:'두 자리 수로 나눈 나머지'},
+  {fracAdd:'같은 분모의 분수 덧셈',fracSub:'같은 분모의 분수 뺄셈',decAdd:'소수의 덧셈',decSub:'소수의 뺄셈'}
+ ],
+ [
+  {order:'자연수 혼합 계산',gcf:'최대공약수',lcm:'최소공배수',reduce:'약분',common:'통분',fracAdd:'다른 분모의 분수 덧셈',fracSub:'다른 분모의 분수 뺄셈'},
+  {fracMul:'분수의 곱셈',decMulN:'소수 × 자연수',decMul:'소수 × 소수'}
+ ],
+ [
+  {fracDivN:'분수 ÷ 자연수',decDivN:'소수 ÷ 자연수',ratio:'간단한 자연수의 비',percent:'백분율'},
+  {fracDiv:'분수 ÷ 분수',decDiv:'소수 ÷ 소수',proportion:'비례식',share:'비례배분',circ:'원주 구하기',area:'원의 넓이 구하기'}
+ ]
 ];
 const levels=['가볍게','표준','심화'];
-const addition=['덧셈','뺄셈'];
-const kinds={
- '덧셈과 뺄셈':addition,'두 자리 수 연산':addition,'세 자리 수 연산':addition,
- '곱셈구구':['곱셈식','빈칸 찾기'],
- '큰 수':['만 단위 곱셈','만 단위 덧셈','만 단위 뺄셈'],
- '곱셈과 나눗셈':['곱셈','나누어떨어지는 나눗셈','나머지 구하기'],
- '약수와 배수':['최대공약수','최소공배수'],
- '분수 계산':['분수의 덧셈','분수의 뺄셈','분수의 곱셈','분수의 나눗셈'],
- '비와 비율':['간단한 자연수의 비','백분율']
-};
-function choices(grade,unit){
- if(unit==='분수 계산')return grade===5?[0,1,2]:[2,3];
- return kinds[unit].map((_,i)=>i);
+function typeLabels(grade,unit){
+ return curriculum[grade-1][unit==='2학기'?1:0];
 }
-// Derive each answer from integer operands, including exact fractional arithmetic.
 function useWhole(form,index){
- return form==='mixed'||(form==='both'&&(index%8<4));
+ return form==='mixed'||(form==='both'&&index%8<4);
 }
-function question({grade,unit,level:l,position,form,count},type,index){
+// Construct each equation before hiding an operand so division and reverse problems stay exact.
+function question({grade,level:l,position,form},type,index){
  const pick=(...values)=>values[l];
  const q=(text,answer)=>({text,answer:String(answer),type});
- const inverse=l===2&&(position==='inverse'||(position==='blend'&&index%2===1));
+ const inverse=type==='tableBlank'||l===2&&(position==='inverse'||(position==='blend'&&[1,2].includes(index%4)));
  const left=(position==='blend'?Math.floor(index/2):index)%2===0;
  function equation(a,op,b,result){
   if(!inverse)return q(a+' '+op+' '+b+' = □',result);
   return left?q('□ '+op+' '+b+' = '+result,a):q(a+' '+op+' □ = '+result,b);
  }
- if(kinds[unit]===addition){
-  const start=10**(grade-1);
-  const end=grade===1?pick(9,14,19):start*pick(4,7,10)-1;
-  const x=rand(start,end),y=rand(l===2&&grade===1?0:1,grade===1?Math.min(9,20-x):end);
-  return type===0?equation(x,'+',y,x+y):equation(Math.max(x,y),'−',Math.min(x,y),Math.abs(x-y));
+ const add=(x,y)=>equation(x,'+',y,x+y);
+ const sub=(x,y)=>equation(x,'−',y,x-y);
+ const times=(x,y)=>equation(x,'×',y,fmt(x*y));
+ const one=()=>rand(2,pick(6,8,9));
+ const two=()=>rand(10,pick(39,69,99));
+ const three=()=>rand(100,pick(349,699,999));
+ switch(type){
+ case 'sum9':case 'sub9':{
+  const total=rand(2,pick(7,8,9)),a=rand(1,total-1);
+  return type==='sum9'?add(a,total-a):sub(total,a);
  }
- switch(unit){
- case '곱셈구구':{
-  if(l===2){
-   const a=rand(1,count>=80?10:9),b=rand(1,count>=80?10:9);
-   return equation(a,'×',b,a*b);
-  }
-  const a=rand(2,pick(6,8,9)),b=rand(1,9);
-  return type===0?q(a+' × '+b+' = □',a*b):q(a+' × □ = '+a*b,b);
+ case 'carry10':case 'borrow10':{
+  const total=rand(11,pick(14,16,18)),a=rand(total-9,9);
+  return type==='carry10'?add(a,total-a):sub(total,a);
  }
- case '큰 수':{
-  const a=rand(11,pick(99,999,9999)),b=rand(1,9);
-  if(type===0)return equation(fmt(a),'×','10,000',fmt(a*10000));
-  const extra=b*10000;
-  return type===1?equation(fmt(a*10000),'+',fmt(extra),fmt(a*10000+extra)):
-   equation(fmt(a*10000),'−',fmt(extra),fmt(a*10000-extra));
+ case 'add21':case 'sub21':{
+  const a=two(),b=rand(1,Math.min(9,100-a));
+  return type==='add21'?add(a,b):sub(a,b);
  }
- case '곱셈과 나눗셈':{
-  const a=rand(10,grade===3?pick(24,55,99):pick(99,499,999));
-  const b=rand(2,grade===3?pick(5,7,9):pick(9,25,99));
-  const r=type===2?rand(1,b-1):0;
-  if(!type)return equation(a,'×',b,fmt(a*b));
-  if(!r)return equation(fmt(a*b),'÷',b,a);
-  const dividend=fmt(a*b+r);
+ case 'simpleAdd':case 'simpleSub':case 'carry':case 'borrow':{
+  const carry=type==='carry'||type==='borrow';
+  const tens=rand(1,pick(3,5,7)),ones=rand(carry?1:0,9);
+  const a=tens*10+ones;
+  const b=rand(1,9-tens-Number(carry))*10+(carry?rand(10-ones,9):rand(0,9-ones));
+  return type==='carry'||type==='simpleAdd'?add(a,b):sub(a+b,a);
+ }
+ case 'three':case 'order':{
+  const a=two(),b=one(),c=one(),product=type==='order';
+  const op=product?'×':'−',z=a+(product?b*c:b-c);
+  const expression=(inverse&&left?'□':a)+' + '+(inverse&&!left?'□':b)+' '+op+' '+c;
+  return q(expression+' = '+(inverse?z:'□'),inverse?(left?a:b):z);
+ }
+ case 'table':case 'tableBlank':case 'divTable':{
+  const a=one(),b=rand(1,9);
+  if(type==='divTable')return equation(a*b,'÷',a,b);
+  return times(a,b);
+ }
+ case 'add3':return add(three(),three());
+ case 'sub3':{
+  const a=three(),b=three();
+  return sub(Math.max(a,b),Math.min(a,b));
+ }
+ case 'mul21':return times(two(),one());
+ case 'mul31':return times(three(),one());
+ case 'mul22':return times(two(),two());
+ case 'mul32':return times(three(),two());
+ case 'div1':case 'div2':case 'rem1':case 'rem2':{
+  const single=type.endsWith('1'),b=single?one():two();
+  const r=type.startsWith('rem')?rand(1,b-1):0;
+  const a=rand(Math.ceil(((single?10:100)-r)/b),Math.floor((pick(349,699,999)-r)/b));
+  const dividend=a*b+r;
+  if(!r)return equation(dividend,'÷',b,a);
   if(!inverse)return q(dividend+' ÷ '+b+' = □ (몫, 나머지)','몫 '+a+', 나머지 '+r);
   return q((left?'□ ÷ '+b:dividend+' ÷ □')+' = '+a+' (나머지 '+r+')',left?dividend:b);
  }
- case '약수와 배수':{
+ case 'bigMul':case 'bigAdd':case 'bigSub':{
+  const a=rand(11,pick(99,999,9999)),b=rand(1,9);
+  if(type==='bigMul')return equation(fmt(a),'×','10,000',fmt(a*10000));
+  return type==='bigAdd'?equation(fmt(a*10000),'+',fmt(b*10000),fmt((a+b)*10000)):
+   equation(fmt(a*10000),'−',fmt(b*10000),fmt((a-b)*10000));
+ }
+ case 'gcf':case 'lcm':{
   const g=rand(2,pick(4,8,14)),a=rand(2,pick(8,12,18))*g,b=a+rand(1,6)*g;
   const common=gcd(a,b),multiple=a*b/common;
   if(inverse)return q('최대공약수 '+common+', 최소공배수 '+multiple+'인 두 수는 '+(left?'□와 '+b:a+'와 □'),left?a:b);
-  return q(kinds[unit][type]+'('+a+', '+b+') = □',type?multiple:common);
+  return q((type==='gcf'?'최대공약수':'최소공배수')+'('+a+', '+b+') = □',type==='gcf'?common:multiple);
  }
- case '분수 계산':{
-  let b=rand(3,pick(10,15,25)),d=l?rand(3,pick(10,15,25)):b;
+ case 'reduce':case 'common':{
+  const d=rand(3,pick(9,14,21)),n=rand(1,d-1),k=one();
+  if(type==='reduce'){
+   const a=n*k,b=d*k,g=gcd(a,b);
+   if(inverse)return q(fraction(n,d)+'과 같은 분수 중 분모가 '+b+'이면 분자는 □',a);
+   return q(a+'/'+b+'을 기약분수로 나타내세요.',(a/g)+'/'+(b/g));
+  }
+  const e=d+rand(1,pick(3,6,9)),m=rand(1,e-1),den=d*e/gcd(d,e);
+  const pair=n+'/'+d+', '+m+'/'+e;
+  if(inverse)return q(pair+'을 분모 '+den+'로 통분할 때 '+(left?'첫째':'둘째')+' 분자는 □',left?n*den/d:m*den/e);
+  return q(pair+'을 분모 '+den+'로 통분하세요.',(n*den/d)+'/'+den+', '+(m*den/e)+'/'+den);
+ }
+ case 'fracAdd':case 'fracSub':case 'fracMul':case 'fracDiv':case 'fracDivN':{
+  const op={fracAdd:'+',fracSub:'−',fracMul:'×',fracDiv:'÷',fracDivN:'÷'}[type];
+  const max=pick(9,15,25);
+  let b=rand(3,max),d=grade===4?b:rand(3,max-1);
+  if(grade!==4&&d>=b)d++;
   let a=rand(1,b-1),c=rand(1,d-1);
   if(useWhole(form,index)){
    a+=rand(1,pick(3,5,9))*b;
    c+=rand(1,pick(3,5,9))*d;
   }
-  if(type===1&&a*d<b*c)[a,b,c,d]=[c,d,a,b];
-  const answer=[fraction(a*d+b*c,b*d),fraction(a*d-b*c,b*d),fraction(a*c,b*d),fraction(a*d,b*c)][type];
-  const item=equation(a+'/'+b,['+','−','×','÷'][type],c+'/'+d,answer);
+  if(type==='fracDivN'){c=one();d=1}
+  if(op==='−'&&a*d<b*c)[a,b,c,d]=[c,d,a,b];
+  const answer={'+':fraction(a*d+b*c,b*d),'−':fraction(a*d-b*c,b*d),'×':fraction(a*c,b*d),'÷':fraction(a*d,b*c)}[op];
+  const item=equation(a+'/'+b,op,d===1?c:c+'/'+d,answer);
   if(inverse)item.answer=left?fraction(a,b):fraction(c,d);
   return item;
  }
- case '비와 비율':{
-  const g=rand(2,pick(5,10,20)),a=rand(1,12),b=a+rand(1,8);
-  if(!type){
-   const simple=a/gcd(a,b)+' : '+b/gcd(a,b);
-   if(inverse)return q((left?'□ : '+b*g:a*g+' : □')+' = '+simple,left?a*g:b*g);
-   return q(a*g+' : '+b*g+' = □ (간단한 자연수의 비)',simple);
+ case 'decAdd':case 'decSub':case 'decMul':case 'decMulN':case 'decDiv':case 'decDivN':{
+  // Scale integers once at the end to avoid floating point tails on worksheets.
+  const scale=l===0?10:100,other=type.endsWith('N')?1:(l===2?100:10);
+  const decimal=s=>rand(0,pick(6,14,39))*s+rand(1,s-1);
+  const x=decimal(scale),y=other===1?one():decimal(other);
+  if(type==='decAdd'||type==='decSub'){
+   const z=decimal(scale);
+   return type==='decAdd'?equation(x/scale,'+',z/scale,(x+z)/scale):equation(Math.max(x,z)/scale,'−',Math.min(x,z)/scale,Math.abs(x-z)/scale);
   }
+  const product=x*y/(scale*other);
+  return type.startsWith('decDiv')?equation(product,'÷',y/other,x/scale):equation(x/scale,'×',y/other,product);
+ }
+ case 'ratio':case 'proportion':case 'share':{
+  const g=rand(2,pick(6,10,20)),a=rand(1,12),b=a+rand(1,8);
+  const simple=a/gcd(a,b)+' : '+b/gcd(a,b);
+  if(type==='share'){
+   if(inverse)return q('□을 '+a+' : '+b+'로 나눈 '+(left?'첫째':'둘째')+' 몫은 '+(left?a:b)*g,(a+b)*g);
+   return q((a+b)*g+'을 '+a+' : '+b+'로 비례배분하세요.',a*g+', '+b*g);
+  }
+  if(type==='proportion')return inverse
+   ?q((left?'□ : '+b:a+' : □')+' = '+a*g+' : '+b*g,left?a:b)
+   :q(a+' : '+b+' = '+a*g+' : □',b*g);
+  if(inverse)return q((left?'□ : '+b*g:a*g+' : □')+' = '+simple,left?a*g:b*g);
+  return q(a*g+' : '+b*g+' = □ (간단한 자연수의 비)',simple);
+ }
+ case 'percent':{
   const pct=rand(1,pick(20,50,99))*pick(5,2,1),n=rand(1,12)*pick(20,50,100);
   if(inverse)return left?q('□의 '+pct+'%는 '+n*pct/100,n):q(n+'의 □%는 '+n*pct/100,pct+'%');
   return q(n+'에 대한 '+n*pct/100+'의 비율은 □%',pct+'%');
  }
- default:throw Error('지원하지 않는 주제입니다.');
+ case 'circ':case 'area':{
+  const radius=rand(1,pick(15,25,50)),diameter=rand(0,1)===1;
+  const length=diameter?radius*2:radius,measure=diameter?'지름':'반지름';
+  const area=type==='area',name=area?'넓이':'원주',unit=area?'cm²':'cm';
+  const result=314*(area?radius*radius:2*radius)/100;
+  if(inverse)return q(name+' '+result+' '+unit+' → '+measure+' □ cm',length+' cm');
+  return q(measure+' '+length+' cm → '+name+' □ '+unit,result+' '+unit);
+ }
+ default:throw Error('지원하지 않는 유형입니다.');
  }
 }
-function uniqueQuestion(config,type,used,index){
- // Use missing operands as additional exercises when the basic facts run out.
- const extra=config.level!==2&&config.count>=capacity(config,type)*config.types.length;
-
- for(let i=0;i<2000;i++){
+function uniqueQuestion(config,type,used,index,previous){
+ // A small number range can fill one page but not five. Only repeat on later pages.
+ for(let attempt=0;attempt<500;attempt++){
   const item=question(config,type,index);
-  if(extra&&rand(0,2)!==0){
-   const match=item.text.match(/^([\d,]+) ([×+−÷]) ([\d,]+) = □$/);
-   if(match){
-    const [,x,op,y]=match;
-    const left=rand(0,1)===1;
-    item.text=(left?'□':x)+' '+op+' '+(left?y:'□')+' = '+item.answer;
-    item.answer=left?x:y;
-   }else if(config.unit==='곱셈구구'){
-    const a=rand(2,9),b=rand(1,9);
-    item.text='□ × '+b+' = '+a*b;
-    item.answer=String(a);
-   }
-  }
-  if(!used.has(item.text))return item;
+  if(!used.has(item.text)&&(attempt>=60||!previous?.has(item.text)))return item;
  }
- throw Error('이 유형에서 더 뽑을 수 있는 새 문제가 없어요. 문제 수를 줄이거나 유형을 추가해 주세요.');
-}
-// Small domains can run out before the selected total. Fill remaining slots from other types.
-function capacity({grade,unit,level},type){
- if(grade===1){
-  const end=[9,14,19][level];
-  let n=0;
-  for(let x=1;x<=end;x++)n+=Math.min(9,20-x,type===1?x:9);
-  return n;
- }
- if(unit==='곱셈구구')return [45,63,72][level];
- if(level===0){
-  if(unit==='큰 수'&&type===0)return 89;
-  if(grade===3&&unit==='곱셈과 나눗셈'&&type!==2)return 60;
- }
- return Infinity;
+ throw Error('새 문제를 뽑지 못했어요. 다른 유형도 선택해 주세요.');
 }
 function generate(config){
- const used=new Set(),items=[];
+ const used=new Set(),previous=new Set(),items=[];
  const {types,count}=config;
  const error=validateCount(config);
  if(error)throw Error(error);
  const offset=rand(0,types.length-1);
- const queue=types.slice(offset).concat(types.slice(0,offset)).map(type=>({type}));
  for(let i=0;i<count;i++){
-  const slot=queue.shift();
-  const item=uniqueQuestion(config,slot.type,used,i);
-  queue.push(slot);
+  if(i%20===0)used.clear();
+  const type=types[(offset+i)%types.length];
+  const item=uniqueQuestion(config,type,used,i,previous);
   used.add(item.text);
+  previous.add(item.text);
   items.push(item);
  }
  return items;
@@ -2922,7 +3004,7 @@ function drawProblems(ctx,page,box,label,ink,accent,tint){
  const top=concept?382:180;
  const height=(1052-top)/10;
  page.rows.forEach((q,j)=>{
-  const x=52+(j%2)*353,y=top+Math.floor(j/2)*height;
+  const x=52+Math.floor(j/10)*353,y=top+(j%10)*height;
   box(x,y+6,34,23,tint);
   label(String(page.start+j+1).padStart(2,'0'),x+6,y+23,14,accent,700,24);
   if(q.text.includes('/')){
@@ -2979,7 +3061,7 @@ const unit=()=>$('unit').value;
 function options(){
  return {concept,grade:grade(),unit:unit(),level,count:Number($('quantity').value),per:20,
   form:$('form').value,position:$('positionChoice').value,
-  types:concept?[0]:Array.from($('types').querySelectorAll(':checked'),box=>Number(box.value)),mode:$('answers').value};
+  types:concept?[0]:Array.from($('types').querySelectorAll(':checked'),box=>box.value),mode:$('answers').value};
 }
 let concept=false,lessonData;
 const sessions=new Map();
@@ -3009,19 +3091,24 @@ function changeMode(next){
  configureUnits(last);
 }
 function configureUnits(last){
- $('unit').innerHTML=(concept?lessons:topics)[grade()-1].map(name=>'<option>'+name+'</option>').join('');
+ $('unitLabel').textContent=concept?'주제':'학기';
+ const units=concept?lessons[grade()-1]:['1학기','2학기'];
+ $('unit').replaceChildren(...units.map(name=>new Option(name,name)));
  if(last)$('unit').value=last.unit;
  configureTypes(last);
 }
 function configureTypes(last){
- const available=unit()==='곱셈구구'&&level===2?[0]:choicesForCurrent();
- function choicesForCurrent(){return concept?[]:choices(grade(),unit())}
- $('types').innerHTML=concept?'':available.map(i=>'<label class="check"><input type="checkbox" '+(!last||last.checked.includes(String(i))?'checked':'')+' value="'+i+'">'+kinds[unit()][i]+'</label>').join('');
+ const labels=concept?{}:typeLabels(grade(),unit());
+ $('types').innerHTML=Object.entries(labels).map(([id,label])=>
+  '<label class="check"><input type="checkbox" '+(!last||last.checked.includes(id)?'checked':'')+' value="'+id+'">'+label+'</label>').join('');
  controls();
 }
 function controls(){
+ const selected=options().types;
+ $('toggleTypes').textContent=selected.length===$('types').childElementCount?'전체 해제':'전체 선택';
+ $('circleHint').hidden=concept||!selected.some(t=>t==='circ'||t==='area');
  $('advanced').hidden=concept||level!==2;
- $('fractionSettings').hidden=!['분수 계산','분수의 덧셈'].includes(unit());
+ $('fractionSettings').hidden=concept?unit()!=='분수의 덧셈':!selected.some(t=>t.startsWith('frac'));
  const f=$('form').value;
  const example=f==='proper'?'2/5 + 1/5':f==='mixed'?'19/5 + 7/5':'2/5 또는 19/5';
  $('fractionHint').innerHTML='예시　'+mathHTML(example);
@@ -3085,7 +3172,7 @@ function make(redraw=false){
  const next=options();
  let error=validateCount(next);
  const different=!config||next.grade!==config.grade||next.unit!==config.unit;
- $('name').placeholder='초등 '+next.grade+'학년 · '+next.unit+(concept?' 개념':' 연습');
+ $('name').placeholder='초등 '+next.grade+'학년 · '+next.unit+(concept?' 개념':next.types.length===1?' · '+typeLabels(next.grade,next.unit)[next.types[0]]:' 수학 연습');
  const changed=different||next.level!==config.level||next.types.join()!==config.types.join()
   ||(next.form!==config.form&&!$('fractionSettings').hidden)||(next.position!==config.position&&!$('advanced').hidden);
  if(!error){
@@ -3097,7 +3184,6 @@ function make(redraw=false){
     }
     else draft=generate(next);
    }
-   if(different)$('name').value='';
    config=next;
   }catch(e){error=e.message}
  }
@@ -3135,7 +3221,7 @@ $('review').onclick=()=>{
 $('export').onclick=()=>previewPDF(sheetTitle(),draft,config.per,config.mode);
 function markup(items,edit,answers,per=4){
  return items.map((q,i)=>(i%per===0?'<div class="sheethead">'+(1+i/per)+'쪽</div>':'')+
- '<div class="review">'+(edit?'<div class="row"><span class="tag">'+kinds[config.unit][q.type]+'</span><button data-swap="'+i+'">이 문제 교체</button></div>':'')+
+ '<div class="review">'+(edit?'<div class="row"><span class="tag">'+typeLabels(config.grade,config.unit)[q.type]+'</span><button data-swap="'+i+'">이 문제 교체</button></div>':'')+
  '<p>'+(i+1)+'. '+mathHTML(q.text)+'</p>'+
  (answers?'<details><summary>정답 확인</summary>'+mathHTML(q.answer)+'</details>':'')+'</div>').join('');
 }
@@ -3192,6 +3278,7 @@ function paintPage(title,page){
  label(key?'교사용   /   정답지':concept?'개념학습지':'연산학습지',213,63,15,accent,700,160);
  label(title,52,109,25,ink,700,withQR?535:680);
  label('문항 '+(start+1)+' – '+(start+rows.length),52,146,14,'#586777');
+ if(!key&&rows.some(q=>q.type==='circ'||q.type==='area'))label('원주율 3.14',227,146,15,accent,700);
  if(!key)label('이름  ______________________',373,146,15,ink,500,210);
  if(withQR){
   drawQR(ctx,page);
@@ -3297,19 +3384,24 @@ $('positionChoice').onchange=controls;
 $('levels').onclick=e=>{
  if(e.target.dataset.level===undefined)return;
  level=Number(e.target.dataset.level);
- if(unit()==='곱셈구구')configureTypes();else controls();
+ controls();
  $('levels').querySelector('[aria-pressed=true]').focus();
 };
 $('grade').onchange=()=>configureUnits();
 $('unit').onchange=()=>configureTypes();
 $('types').onchange=controls;
+$('toggleTypes').onclick=()=>{
+ const check=!!$('types').querySelector(':not(:checked)[type=checkbox]');
+ for(const box of $('types').querySelectorAll('input'))box.checked=check;
+ controls();
+};
 $('answers').onchange=updateCount;
 $('includeQR').onchange=()=>{if(!$('sheet').hidden)displaySheet()};
 $('detail').onclick=e=>{
  if(e.target.dataset.swap===undefined)return;
  const i=Number(e.target.dataset.swap);
  try{
-  const next=uniqueQuestion(config,draft[i].type,new Set(draft.map(q=>q.text)),i);
+  const next=uniqueQuestion(config,draft[i].type,new Set(draft.slice(i-i%20,i-i%20+20).map(q=>q.text)),i);
   draft[i]=next;
   rebuildView(i);
   const row=e.target.closest('.review');
