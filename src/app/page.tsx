@@ -68,7 +68,7 @@ export default function Home() {
           <ReportForm />
         </div>
         <div role="tabpanel" id="library-panel" aria-labelledby="library-tab" hidden={active !== 1}>
-          {libraryOpened && <iframe title="수학 학습지 제작" src="/worksheets" />}
+          {libraryOpened && <iframe title="수학·영어·과학 학습지 제작" src="/worksheets" />}
         </div>
         <div role="tabpanel" id="cleaner-panel" aria-labelledby="cleaner-tab" hidden={active !== 2}>
           {cleanerOpened && <Cleaner />}
